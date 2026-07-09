@@ -1,0 +1,1021 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>MarkUp Pro — Pricing Calculator</title>
+  <meta name="description" content="Professional markup and margin calculator. Instantly compute selling price, profit, markup %, and margin % from cost." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet"/>
+  <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg-base:    #0d0f1a;
+      --bg-card:    #13162b;
+      --bg-input:   #1a1e35;
+      --bg-hover:   #1f2440;
+      --border:     #2a2f52;
+      --border-hi:  #4a51a0;
+      --accent1:    #6c63ff;
+      --accent2:    #00d4ff;
+      --accent3:    #ff6b9d;
+      --green:      #00e5a0;
+      --amber:      #ffb347;
+      --text-pri:   #eef0ff;
+      --text-sec:   #8890c0;
+      --text-muted: #4a5080;
+      --shadow:     0 8px 40px rgba(0,0,0,0.6);
+      --glow:       0 0 20px rgba(108,99,255,0.3);
+      --radius:     14px;
+      --radius-sm:  8px;
+    }
+
+    html { font-size: 16px; }
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--bg-base);
+      color: var(--text-pri);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ── Background blobs ── */
+    body::before, body::after {
+      content: '';
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(120px);
+      opacity: 0.18;
+      pointer-events: none;
+      z-index: 0;
+    }
+    body::before {
+      width: 600px; height: 600px;
+      background: radial-gradient(circle, var(--accent1), transparent);
+      top: -100px; left: -150px;
+    }
+    body::after {
+      width: 500px; height: 500px;
+      background: radial-gradient(circle, var(--accent2), transparent);
+      bottom: -100px; right: -100px;
+    }
+
+    /* ── Layout ── */
+    .page-wrapper {
+      position: relative; z-index: 1;
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 40px 20px 80px;
+    }
+
+    /* ── Header ── */
+    header {
+      text-align: center;
+      margin-bottom: 48px;
+    }
+    .logo-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      margin-bottom: 12px;
+    }
+    .logo-icon {
+      width: 48px; height: 48px;
+      background: linear-gradient(135deg, var(--accent1), var(--accent2));
+      border-radius: 14px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 22px;
+      box-shadow: var(--glow);
+      animation: float 4s ease-in-out infinite;
+    }
+    @keyframes float {
+      0%,100% { transform: translateY(0); }
+      50% { transform: translateY(-5px); }
+    }
+    header h1 {
+      font-size: 2.4rem;
+      font-weight: 800;
+      background: linear-gradient(135deg, var(--text-pri) 30%, var(--accent2));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      letter-spacing: -0.5px;
+    }
+    .tagline {
+      color: var(--text-sec);
+      font-size: 1rem;
+      font-weight: 400;
+      margin-top: 6px;
+    }
+
+    /* ── Mode Toggle ── */
+    .mode-toggle {
+      display: flex;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 50px;
+      padding: 4px;
+      width: fit-content;
+      margin: 0 auto 40px;
+      gap: 4px;
+    }
+    .mode-btn {
+      padding: 8px 22px;
+      border: none;
+      border-radius: 50px;
+      font-size: 0.875rem;
+      font-weight: 600;
+      font-family: 'Inter', sans-serif;
+      cursor: pointer;
+      transition: all 0.25s ease;
+      color: var(--text-sec);
+      background: transparent;
+    }
+    .mode-btn.active {
+      background: linear-gradient(135deg, var(--accent1), #8b83ff);
+      color: #fff;
+      box-shadow: 0 2px 12px rgba(108,99,255,0.4);
+    }
+    .mode-btn:not(.active):hover {
+      color: var(--text-pri);
+      background: var(--bg-hover);
+    }
+
+    /* ── Calculator Card ── */
+    .calc-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 36px;
+      box-shadow: var(--shadow);
+      margin-bottom: 28px;
+      transition: border-color 0.3s;
+    }
+    .calc-card:hover { border-color: var(--border-hi); }
+
+    /* ── Form Grid ── */
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      margin-bottom: 28px;
+    }
+    @media (max-width: 600px) { .form-grid { grid-template-columns: 1fr; } }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .field label {
+      font-size: 0.78rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-sec);
+    }
+    .input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .input-prefix, .input-suffix {
+      position: absolute;
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--text-sec);
+      pointer-events: none;
+      transition: color 0.2s;
+    }
+    .input-prefix { left: 14px; }
+    .input-suffix { right: 14px; }
+
+    .field input {
+      width: 100%;
+      background: var(--bg-input);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-sm);
+      color: var(--text-pri);
+      font-size: 1.1rem;
+      font-weight: 600;
+      font-family: 'JetBrains Mono', monospace;
+      padding: 13px 38px;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+    }
+    .field input:focus {
+      border-color: var(--accent1);
+      background: var(--bg-hover);
+      box-shadow: 0 0 0 3px rgba(108,99,255,0.15);
+    }
+    .field input:focus + .input-prefix,
+    .input-wrap:focus-within .input-prefix,
+    .input-wrap:focus-within .input-suffix { color: var(--accent2); }
+
+    .field input::placeholder { color: var(--text-muted); font-weight: 400; }
+
+    /* Highlight editable vs locked */
+    .field.locked input {
+      color: var(--accent2);
+      border-color: rgba(0,212,255,0.3);
+      background: rgba(0,212,255,0.04);
+    }
+
+    /* ── Button Row ── */
+    .btn-row {
+      display: flex;
+      gap: 12px;
+    }
+
+    /* ── Reset Button ── */
+    .reset-btn {
+      padding: 15px 28px;
+      border: 1.5px solid var(--border-hi);
+      border-radius: var(--radius-sm);
+      font-size: 1rem;
+      font-weight: 700;
+      font-family: 'Inter', sans-serif;
+      cursor: pointer;
+      background: transparent;
+      color: var(--text-sec);
+      transition: all 0.25s ease;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .reset-btn:hover {
+      border-color: var(--accent3);
+      color: var(--accent3);
+      background: rgba(255,107,157,0.08);
+      transform: translateY(-2px);
+    }
+    .reset-btn:active { transform: translateY(0); }
+
+    /* ── Calculate Button ── */
+    .calc-btn {
+      width: 100%;
+      padding: 15px;
+      border: none;
+      border-radius: var(--radius-sm);
+      font-size: 1rem;
+      font-weight: 700;
+      font-family: 'Inter', sans-serif;
+      letter-spacing: 0.03em;
+      cursor: pointer;
+      background: linear-gradient(135deg, var(--accent1) 0%, #8b83ff 50%, var(--accent2) 100%);
+      background-size: 200% 200%;
+      color: #fff;
+      box-shadow: 0 4px 20px rgba(108,99,255,0.4);
+      transition: all 0.3s ease;
+      animation: gradShift 4s ease infinite;
+      position: relative;
+      overflow: hidden;
+    }
+    .calc-btn::after {
+      content: '';
+      position: absolute; inset: 0;
+      background: rgba(255,255,255,0);
+      transition: background 0.2s;
+    }
+    .calc-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 28px rgba(108,99,255,0.55); }
+    .calc-btn:hover::after { background: rgba(255,255,255,0.07); }
+    .calc-btn:active { transform: translateY(0); }
+    @keyframes gradShift {
+      0%,100% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+    }
+
+    /* ── Results Panel ── */
+    .results {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 16px;
+      margin-top: 28px;
+      opacity: 0;
+      transform: translateY(10px);
+      transition: opacity 0.4s ease, transform 0.4s ease;
+    }
+    .results.visible { opacity: 1; transform: translateY(0); }
+
+    .result-card {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 20px 18px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.2s, border-color 0.2s;
+      cursor: default;
+    }
+    .result-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 2px;
+      border-radius: 2px 2px 0 0;
+    }
+    .result-card.c-indigo::before { background: linear-gradient(90deg, var(--accent1), #8b83ff); }
+    .result-card.c-cyan::before   { background: linear-gradient(90deg, var(--accent2), #00a8cc); }
+    .result-card.c-green::before  { background: linear-gradient(90deg, var(--green), #00b37a); }
+    .result-card.c-amber::before  { background: linear-gradient(90deg, var(--amber), #ff8c00); }
+    .result-card.c-pink::before   { background: linear-gradient(90deg, var(--accent3), #cc4488); }
+
+    .result-card:hover { transform: translateY(-3px); border-color: var(--border-hi); }
+    .result-label {
+      font-size: 0.72rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.09em;
+      color: var(--text-sec);
+      margin-bottom: 8px;
+    }
+    .result-value {
+      font-size: 1.65rem;
+      font-weight: 800;
+      font-family: 'JetBrains Mono', monospace;
+      letter-spacing: -0.5px;
+      transition: color 0.3s;
+    }
+    .c-indigo .result-value { color: #a89dff; }
+    .c-cyan   .result-value { color: var(--accent2); }
+    .c-green  .result-value { color: var(--green); }
+    .c-amber  .result-value { color: var(--amber); }
+    .c-pink   .result-value { color: var(--accent3); }
+    .result-sub {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    /* ── Batch Table ── */
+    .batch-section { display: none; }
+    .batch-section.active { display: block; }
+
+    .batch-controls {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .batch-controls label {
+      font-size: 0.78rem; font-weight: 600;
+      text-transform: uppercase; letter-spacing: 0.08em;
+      color: var(--text-sec);
+    }
+    .batch-controls input {
+      width: 120px;
+      background: var(--bg-input);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-sm);
+      color: var(--text-pri);
+      font-size: 1rem;
+      font-weight: 600;
+      font-family: 'JetBrains Mono', monospace;
+      padding: 9px 14px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .batch-controls input:focus { border-color: var(--accent1); }
+    .add-row-btn {
+      padding: 9px 18px;
+      background: transparent;
+      border: 1.5px solid var(--accent1);
+      border-radius: var(--radius-sm);
+      color: var(--accent1);
+      font-size: 0.875rem;
+      font-weight: 600;
+      font-family: 'Inter', sans-serif;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .add-row-btn:hover { background: rgba(108,99,255,0.12); }
+
+    .clear-btn {
+      padding: 9px 18px;
+      background: transparent;
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-sm);
+      color: var(--text-sec);
+      font-size: 0.875rem;
+      font-weight: 600;
+      font-family: 'Inter', sans-serif;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .clear-btn:hover { border-color: var(--accent3); color: var(--accent3); }
+
+    /* Table */
+    .table-wrap {
+      overflow-x: auto;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+    thead th {
+      background: var(--bg-hover);
+      padding: 12px 14px;
+      text-align: left;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.09em;
+      color: var(--text-sec);
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    tbody tr {
+      border-bottom: 1px solid var(--border);
+      transition: background 0.15s;
+    }
+    tbody tr:last-child { border-bottom: none; }
+    tbody tr:hover { background: var(--bg-hover); }
+    tbody td {
+      padding: 11px 14px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.9rem;
+      color: var(--text-pri);
+    }
+    tbody td.editable input {
+      background: transparent;
+      border: none;
+      outline: none;
+      color: var(--text-pri);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.9rem;
+      width: 100%;
+      padding: 2px 0;
+    }
+    tbody td.editable input:focus {
+      border-bottom: 1px solid var(--accent1);
+    }
+    td.result-col { color: var(--green); font-weight: 600; }
+    td.markup-col { color: var(--accent2); }
+    td.margin-col { color: var(--amber); }
+    .del-btn {
+      background: none; border: none;
+      color: var(--text-muted);
+      cursor: pointer; font-size: 1rem;
+      padding: 2px 6px; border-radius: 4px;
+      transition: color 0.2s, background 0.2s;
+    }
+    .del-btn:hover { color: var(--accent3); background: rgba(255,107,157,0.1); }
+
+    /* Summary row */
+    .summary-row td {
+      background: var(--bg-hover);
+      font-weight: 700;
+      border-top: 2px solid var(--border-hi) !important;
+      color: var(--text-pri);
+    }
+
+    /* ── Export button ── */
+    .export-btn {
+      padding: 10px 22px;
+      background: transparent;
+      border: 1.5px solid var(--green);
+      border-radius: var(--radius-sm);
+      color: var(--green);
+      font-size: 0.875rem;
+      font-weight: 600;
+      font-family: 'Inter', sans-serif;
+      cursor: pointer;
+      transition: all 0.2s;
+      margin-left: auto;
+    }
+    .export-btn:hover { background: rgba(0,229,160,0.1); }
+
+    /* ── Markup Guide ── */
+    .guide-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 28px 36px;
+      margin-top: 28px;
+    }
+    .guide-card h2 {
+      font-size: 1rem; font-weight: 700;
+      color: var(--text-sec);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 18px;
+    }
+    .formula-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+    }
+    .formula-item {
+      background: var(--bg-input);
+      border-radius: var(--radius-sm);
+      padding: 14px 16px;
+      border-left: 3px solid var(--accent1);
+    }
+    .formula-item.c2 { border-left-color: var(--accent2); }
+    .formula-item.c3 { border-left-color: var(--green); }
+    .formula-item.c4 { border-left-color: var(--amber); }
+    .formula-title {
+      font-size: 0.72rem; font-weight: 700;
+      text-transform: uppercase; letter-spacing: 0.08em;
+      color: var(--text-sec); margin-bottom: 6px;
+    }
+    .formula-eq {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.85rem;
+      color: var(--text-pri);
+      line-height: 1.5;
+    }
+
+    /* ── Toast ── */
+    .toast {
+      position: fixed; bottom: 28px; right: 28px;
+      background: var(--bg-hover);
+      border: 1px solid var(--green);
+      border-radius: var(--radius-sm);
+      padding: 12px 20px;
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--green);
+      box-shadow: var(--shadow);
+      opacity: 0;
+      transform: translateY(12px);
+      transition: opacity 0.3s, transform 0.3s;
+      z-index: 999;
+      pointer-events: none;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    /* ── Scrollbar ── */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: var(--bg-base); }
+    ::-webkit-scrollbar-thumb { background: var(--border-hi); border-radius: 10px; }
+  </style>
+</head>
+<body>
+<div class="page-wrapper">
+
+  <!-- Header -->
+  <header>
+    <div class="logo-row">
+      <div class="logo-icon">📈</div>
+      <h1>MarkUp Pro</h1>
+    </div>
+    <p class="tagline">Professional pricing calculator — markup, margin &amp; profit at a glance</p>
+  </header>
+
+  <!-- Mode Toggle -->
+  <div class="mode-toggle" role="tablist" aria-label="Calculator mode">
+    <button class="mode-btn active" id="btn-single" role="tab" aria-selected="true" onclick="setMode('single')">Single Item</button>
+    <button class="mode-btn" id="btn-batch" role="tab" aria-selected="false" onclick="setMode('batch')">Batch / Table</button>
+  </div>
+
+  <!-- ══ SINGLE MODE ══ -->
+  <div id="section-single">
+    <div class="calc-card">
+      <div class="form-grid">
+
+        <!-- Cost -->
+        <div class="field" id="field-cost">
+          <label for="inp-cost">Cost Price</label>
+          <div class="input-wrap">
+            <span class="input-prefix">$</span>
+            <input type="number" id="inp-cost" placeholder="0.00" min="0" step="0.01" inputmode="decimal" />
+          </div>
+        </div>
+
+        <!-- Sell Price -->
+        <div class="field" id="field-sell">
+          <label for="inp-sell">Sell Price</label>
+          <div class="input-wrap">
+            <span class="input-prefix">$</span>
+            <input type="number" id="inp-sell" placeholder="0.00" min="0" step="0.01" inputmode="decimal" />
+          </div>
+        </div>
+
+        <!-- Markup % -->
+        <div class="field" id="field-markup">
+          <label for="inp-markup">Markup %</label>
+          <div class="input-wrap">
+            <input type="number" id="inp-markup" value="30" placeholder="0.00" min="0" step="0.01" inputmode="decimal" style="padding-right: 38px; padding-left: 14px;" />
+            <span class="input-suffix">%</span>
+          </div>
+        </div>
+
+        <!-- Margin % -->
+        <div class="field" id="field-margin">
+          <label for="inp-margin">Gross Margin %</label>
+          <div class="input-wrap">
+            <input type="number" id="inp-margin" placeholder="0.00" min="0" max="100" step="0.01" inputmode="decimal" style="padding-right: 38px; padding-left: 14px;"/>
+            <span class="input-suffix">%</span>
+          </div>
+        </div>
+
+      </div>
+
+      <div class="btn-row">
+        <button class="calc-btn" id="calc-btn" onclick="calculate()">⚡ Calculate</button>
+        <button class="reset-btn" id="reset-btn" onclick="resetCalc()">↺ Reset</button>
+      </div>
+
+      <!-- Results -->
+      <div class="results" id="results-panel">
+        <div class="result-card c-cyan">
+          <div class="result-label">Sell Price</div>
+          <div class="result-value" id="r-sell">—</div>
+          <div class="result-sub">Revenue per unit</div>
+        </div>
+        <div class="result-card c-green">
+          <div class="result-label">Gross Profit</div>
+          <div class="result-value" id="r-profit">—</div>
+          <div class="result-sub">Per unit earned</div>
+        </div>
+        <div class="result-card c-indigo">
+          <div class="result-label">Markup %</div>
+          <div class="result-value" id="r-markup">—</div>
+          <div class="result-sub">On cost</div>
+        </div>
+        <div class="result-card c-amber">
+          <div class="result-label">Gross Margin %</div>
+          <div class="result-value" id="r-margin">—</div>
+          <div class="result-sub">On revenue</div>
+        </div>
+        <div class="result-card c-pink">
+          <div class="result-label">Cost / Sell Ratio</div>
+          <div class="result-value" id="r-ratio">—</div>
+          <div class="result-sub">Cost as % of sell</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ BATCH MODE ══ -->
+  <div id="section-batch" class="batch-section">
+    <div class="calc-card">
+      <div class="batch-controls">
+        <label>Default Markup %</label>
+        <input type="number" id="default-markup" value="30" min="0" step="0.01" oninput="recalcAll()" />
+        <button class="add-row-btn" onclick="addRow()">＋ Add Item</button>
+        <button class="clear-btn" onclick="clearTable()">Clear All</button>
+        <button class="export-btn" onclick="exportExcel()">⬇ Export Excel</button>
+      </div>
+
+      <div class="table-wrap">
+        <table id="batch-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Item / SKU</th>
+              <th>Cost ($)</th>
+              <th>Markup (%)</th>
+              <th>Sell Price ($)</th>
+              <th>Profit ($)</th>
+              <th>Margin (%)</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="batch-body">
+            <!-- rows injected by JS -->
+          </tbody>
+          <tfoot id="batch-foot"></tfoot>
+        </table>
+      </div>
+    </div>
+  </div>
+
+
+
+</div><!-- /page-wrapper -->
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ──────────────────────────────────────────────
+   Utilities
+────────────────────────────────────────────── */
+const $ = id => document.getElementById(id);
+const fmt = (n, dp=2) => isNaN(n) || !isFinite(n) ? '—' : n.toFixed(dp);
+const fmtDollar = n => isNaN(n) || !isFinite(n) ? '—' : '$' + n.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+const fmtPct = n => isNaN(n) || !isFinite(n) ? '—' : n.toFixed(2) + '%';
+
+function showToast(msg) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+function resetCalc() {
+  ['inp-cost','inp-sell','inp-margin'].forEach(id => $(id).value = '');
+  $('inp-markup').value = '30';
+  ['r-sell','r-profit','r-markup','r-margin','r-ratio'].forEach(id => $(id).textContent = '—');
+  $('results-panel').classList.remove('visible');
+  showToast('🔄 Calculator reset!');
+}
+
+
+/* ──────────────────────────────────────────────
+   Mode Toggle
+────────────────────────────────────────────── */
+function setMode(m) {
+  $('btn-single').classList.toggle('active', m === 'single');
+  $('btn-batch').classList.toggle('active', m === 'batch');
+  $('section-single').style.display = m === 'single' ? '' : 'none';
+  $('section-batch').classList.toggle('active', m === 'batch');
+  if (m === 'batch' && $('batch-body').children.length === 0) {
+    addRow(); addRow(); addRow();
+  }
+}
+
+/* ──────────────────────────────────────────────
+   SINGLE CALCULATOR
+   Logic: fill in any two known fields to derive rest.
+   Priority:  cost + markup → sell + margin
+              cost + margin → sell + markup
+              cost + sell   → markup + margin
+              sell + markup → cost + margin
+────────────────────────────────────────────── */
+function calculate() {
+  const cost   = parseFloat($('inp-cost').value);
+  const sell   = parseFloat($('inp-sell').value);
+  const markup = parseFloat($('inp-markup').value);
+  const margin = parseFloat($('inp-margin').value);
+
+  let C, S, MK, MG;
+
+  const hasCost   = !isNaN(cost)   && cost   >= 0;
+  const hasSell   = !isNaN(sell)   && sell   >= 0;
+  const hasMarkup = !isNaN(markup) && markup >= 0;
+  const hasMargin = !isNaN(margin) && margin >= 0 && margin < 100;
+
+  if (hasCost && hasMarkup) {
+    C = cost; MK = markup;
+    S = C * (1 + MK / 100);
+    MG = (S - C) / S * 100;
+  } else if (hasCost && hasMargin) {
+    C = cost; MG = margin;
+    S = C / (1 - MG / 100);
+    MK = (S - C) / C * 100;
+  } else if (hasCost && hasSell) {
+    C = cost; S = sell;
+    MK = (S - C) / C * 100;
+    MG = (S - C) / S * 100;
+  } else if (hasSell && hasMarkup) {
+    S = sell; MK = markup;
+    C = S / (1 + MK / 100);
+    MG = (S - C) / S * 100;
+  } else if (hasSell && hasMargin) {
+    S = sell; MG = margin;
+    C = S * (1 - MG / 100);
+    MK = (S - C) / C * 100;
+  } else if (hasMarkup && hasMargin) {
+    // derive relationship; need one price
+    showToast('⚠️ Enter at least one price value (Cost or Sell).');
+    return;
+  } else {
+    showToast('⚠️ Enter at least two values to calculate.');
+    return;
+  }
+
+  const profit = S - C;
+  const ratio  = C / S * 100;
+
+  $('r-sell').textContent   = fmtDollar(S);
+  $('r-profit').textContent = fmtDollar(profit);
+  $('r-markup').textContent = fmtPct(MK);
+  $('r-margin').textContent = fmtPct(MG);
+  $('r-ratio').textContent  = fmtPct(ratio);
+
+  // Backfill inputs
+  if (!hasCost)   { $('inp-cost').value   = fmt(C); }
+  if (!hasSell)   { $('inp-sell').value   = fmt(S); }
+  if (!hasMarkup) { $('inp-markup').value = fmt(MK); }
+  if (!hasMargin) { $('inp-margin').value = fmt(MG); }
+
+  const panel = $('results-panel');
+  panel.classList.add('visible');
+}
+
+// Allow Enter key to trigger calculate
+['inp-cost','inp-sell','inp-markup','inp-margin'].forEach(id => {
+  $(id).addEventListener('keydown', e => { if (e.key === 'Enter') calculate(); });
+});
+
+/* ──────────────────────────────────────────────
+   BATCH TABLE
+────────────────────────────────────────────── */
+let rowCount = 0;
+
+function addRow(itemName = '', costVal = '', markupVal = '') {
+  rowCount++;
+  const idx = rowCount;
+  const defMarkup = $('default-markup').value || 30;
+  const markup = markupVal !== '' ? markupVal : defMarkup;
+
+  const tr = document.createElement('tr');
+  tr.id = 'row-' + idx;
+  tr.innerHTML = `
+    <td style="color:var(--text-muted); font-weight:600;">${idx}</td>
+    <td class="editable"><input type="text" value="${itemName}" placeholder="Item name / SKU" oninput="recalcRow(${idx})" /></td>
+    <td class="editable"><input type="number" min="0" step="0.01" value="${costVal}" placeholder="0.00" oninput="recalcRow(${idx})" /></td>
+    <td class="editable"><input type="number" min="0" step="0.01" value="${markup}" placeholder="30" oninput="recalcRow(${idx})" /></td>
+    <td class="result-col" id="bt-sell-${idx}">—</td>
+    <td class="result-col" id="bt-profit-${idx}">—</td>
+    <td class="markup-col" id="bt-margin-${idx}">—</td>
+    <td><button class="del-btn" onclick="delRow(${idx})" title="Remove row">✕</button></td>
+  `;
+  $('batch-body').appendChild(tr);
+  if (costVal !== '') recalcRow(idx);
+  updateSummary();
+}
+
+function recalcRow(idx) {
+  const tr = $('row-' + idx);
+  if (!tr) return;
+  const inputs = tr.querySelectorAll('input[type="number"]');
+  const cost   = parseFloat(inputs[0].value);
+  const markup = parseFloat(inputs[1].value);
+  if (!isNaN(cost) && !isNaN(markup)) {
+    const sell   = cost * (1 + markup / 100);
+    const profit = sell - cost;
+    const margin = (profit / sell) * 100;
+    $('bt-sell-'   + idx).textContent = fmtDollar(sell);
+    $('bt-profit-' + idx).textContent = fmtDollar(profit);
+    $('bt-margin-' + idx).textContent = fmtPct(margin);
+  } else {
+    $('bt-sell-'   + idx).textContent = '—';
+    $('bt-profit-' + idx).textContent = '—';
+    $('bt-margin-' + idx).textContent = '—';
+  }
+  updateSummary();
+}
+
+function recalcAll() {
+  const rows = $('batch-body').querySelectorAll('tr');
+  rows.forEach(tr => {
+    const id = tr.id.replace('row-', '');
+    recalcRow(parseInt(id));
+  });
+}
+
+function delRow(idx) {
+  const tr = $('row-' + idx);
+  if (tr) { tr.remove(); updateSummary(); }
+}
+
+function clearTable() {
+  $('batch-body').innerHTML = '';
+  $('batch-foot').innerHTML = '';
+  rowCount = 0;
+  addRow(); addRow(); addRow();
+}
+
+function updateSummary() {
+  const rows = $('batch-body').querySelectorAll('tr');
+  let totalCost = 0, totalSell = 0, totalProfit = 0, count = 0;
+  rows.forEach(tr => {
+    const idx = tr.id.replace('row-', '');
+    const sellTxt = $('bt-sell-' + idx)?.textContent;
+    const profitTxt = $('bt-profit-' + idx)?.textContent;
+    if (sellTxt && sellTxt !== '—') {
+      const inputs = tr.querySelectorAll('input[type="number"]');
+      const cost = parseFloat(inputs[0].value);
+      const sell = parseFloat(sellTxt.replace(/[$,]/g, ''));
+      const profit = parseFloat(profitTxt.replace(/[$,]/g, ''));
+      if (!isNaN(cost) && !isNaN(sell)) {
+        totalCost   += cost;
+        totalSell   += sell;
+        totalProfit += profit;
+        count++;
+      }
+    }
+  });
+
+  const avgMargin = totalSell > 0 ? (totalProfit / totalSell * 100) : NaN;
+  const foot = $('batch-foot');
+  if (count === 0) { foot.innerHTML = ''; return; }
+  foot.innerHTML = `
+    <tr class="summary-row">
+      <td colspan="2" style="color:var(--text-sec); font-family:'Inter',sans-serif; font-size:0.75rem; text-transform:uppercase; letter-spacing:0.08em;">Totals (${count} item${count!==1?'s':''})</td>
+      <td>${fmtDollar(totalCost)}</td>
+      <td>—</td>
+      <td style="color:var(--accent2);">${fmtDollar(totalSell)}</td>
+      <td style="color:var(--green);">${fmtDollar(totalProfit)}</td>
+      <td style="color:var(--amber);">${fmtPct(avgMargin)}</td>
+      <td></td>
+    </tr>
+  `;
+}
+
+/* ──────────────────────────────────────────────
+   Export Excel (.xlsx)  — styled with ExcelJS
+────────────────────────────────────────────── */
+async function exportExcel() {
+  const wb = new ExcelJS.Workbook();
+  wb.creator = 'MarkUp Pro';
+  const ws = wb.addWorksheet('Markup Calculator');
+
+  // ── Column definitions ──
+  ws.columns = [
+    { header: 'Item / SKU',    key: 'name',   width: 26 },
+    { header: 'Cost ($)',      key: 'cost',   width: 14 },
+    { header: 'Markup (%)',    key: 'markup', width: 14 },
+    { header: 'Sell Price ($)',key: 'sell',   width: 16 },
+    { header: 'Profit ($)',    key: 'profit', width: 14 },
+    { header: 'Margin (%)',    key: 'margin', width: 14 },
+  ];
+
+  // ── Style header row ──
+  const hdr = ws.getRow(1);
+  hdr.height = 22;
+  hdr.eachCell(cell => {
+    cell.font      = { bold: true, color: { argb: 'FFFFFFFF' }, size: 11 };
+    cell.fill      = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF2D3061' } };
+    cell.alignment = { horizontal: 'center', vertical: 'middle' };
+    cell.border    = { bottom: { style: 'medium', color: { argb: 'FF6C63FF' } } };
+  });
+
+  // ── Data rows ──
+  const rows = $('batch-body').querySelectorAll('tr');
+  let dataIdx = 0;
+  rows.forEach(tr => {
+    const idx    = tr.id.replace('row-', '');
+    const inputs = tr.querySelectorAll('input');
+    const name   = inputs[0].value || `Item ${idx}`;
+    const cost   = parseFloat(inputs[1].value)                                          || null;
+    const markup = parseFloat(inputs[2].value)                                          || null;
+    const sell   = parseFloat($('bt-sell-'  + idx)?.textContent.replace(/[$,]/g,''))   || null;
+    const profit = parseFloat($('bt-profit-'+ idx)?.textContent.replace(/[$,]/g,''))   || null;
+    const margin = parseFloat($('bt-margin-'+ idx)?.textContent.replace('%',''))        || null;
+
+    dataIdx++;
+    const row = ws.addRow({ name, cost, markup, sell, profit, margin });
+    row.height = 18;
+
+    // Odd data rows → light gray background
+    const isOdd = (dataIdx % 2 !== 0);
+    row.eachCell({ includeEmpty: true }, cell => {
+      if (isOdd) {
+        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFEEEEEE' } };
+      }
+      cell.alignment = { vertical: 'middle' };
+    });
+
+    // Number formats
+    if (cost   !== null) row.getCell('cost').numFmt   = '$#,##0.00';
+    if (sell   !== null) row.getCell('sell').numFmt   = '$#,##0.00';
+    if (profit !== null) row.getCell('profit').numFmt = '$#,##0.00';
+    if (markup !== null) row.getCell('markup').numFmt = '0.00"%"';
+    if (margin !== null) row.getCell('margin').numFmt = '0.00"%"';
+  });
+
+  // ── Totals row (pinned at bottom, no trailing blank rows) ──
+  const foot = $('batch-foot').querySelector('tr');
+  if (foot) {
+    const tds       = foot.querySelectorAll('td');
+    const totalCost  = parseFloat(tds[2]?.textContent.replace(/[$,]/g,'')) || null;
+    const totalSell  = parseFloat(tds[4]?.textContent.replace(/[$,]/g,'')) || null;
+    const totalProfit= parseFloat(tds[5]?.textContent.replace(/[$,]/g,'')) || null;
+    const avgMargin  = parseFloat(tds[6]?.textContent.replace('%',''))     || null;
+
+    const totRow = ws.addRow({
+      name: 'TOTALS', cost: totalCost, markup: null,
+      sell: totalSell, profit: totalProfit, margin: avgMargin
+    });
+    totRow.height = 20;
+    totRow.eachCell({ includeEmpty: true }, cell => {
+      cell.font      = { bold: true, size: 11 };
+      cell.fill      = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFD5D5E8' } };
+      cell.border    = { top: { style: 'medium', color: { argb: 'FF6C63FF' } } };
+      cell.alignment = { vertical: 'middle' };
+    });
+    if (totalCost)   totRow.getCell('cost').numFmt   = '$#,##0.00';
+    if (totalSell)   totRow.getCell('sell').numFmt   = '$#,##0.00';
+    if (totalProfit) totRow.getCell('profit').numFmt = '$#,##0.00';
+    if (avgMargin)   totRow.getCell('margin').numFmt = '0.00"%"';
+  }
+
+  // ── Download ──
+  const buffer = await wb.xlsx.writeBuffer();
+  const blob   = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+  const url    = URL.createObjectURL(blob);
+  const a      = document.createElement('a');
+  a.href = url; a.download = 'markup_calculator.xlsx';
+  a.click(); URL.revokeObjectURL(url);
+  showToast('✅ Excel file exported!');
+}
+
+/* ──────────────────────────────────────────────
+   Init
+────────────────────────────────────────────── */
+setMode('single');
+</script>
+</body>
+</html>

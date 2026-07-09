@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Open MarkUp Pro</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@600;800&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', sans-serif;
+      background: #0d0f1a;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+    }
+    body::before, body::after {
+      content: '';
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(120px);
+      opacity: 0.2;
+      pointer-events: none;
+    }
+    body::before {
+      width: 500px; height: 500px;
+      background: radial-gradient(circle, #6c63ff, transparent);
+      top: -100px; left: -100px;
+    }
+    body::after {
+      width: 400px; height: 400px;
+      background: radial-gradient(circle, #00d4ff, transparent);
+      bottom: -80px; right: -80px;
+    }
+    .card {
+      position: relative; z-index: 1;
+      text-align: center;
+      padding: 60px 48px;
+      background: #13162b;
+      border: 1px solid #2a2f52;
+      border-radius: 20px;
+      box-shadow: 0 16px 60px rgba(0,0,0,0.6);
+      max-width: 420px;
+      width: 90%;
+    }
+    .icon {
+      font-size: 3.5rem;
+      margin-bottom: 20px;
+      display: block;
+      animation: float 3s ease-in-out infinite;
+    }
+    @keyframes float {
+      0%,100% { transform: translateY(0); }
+      50% { transform: translateY(-8px); }
+    }
+    h1 {
+      font-size: 2rem;
+      font-weight: 800;
+      background: linear-gradient(135deg, #eef0ff 30%, #00d4ff);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 10px;
+    }
+    p {
+      color: #8890c0;
+      font-size: 0.95rem;
+      margin-bottom: 36px;
+      line-height: 1.6;
+    }
+    .open-btn {
+      display: inline-block;
+      padding: 16px 48px;
+      background: linear-gradient(135deg, #6c63ff, #00d4ff);
+      color: #fff;
+      font-size: 1.05rem;
+      font-weight: 700;
+      font-family: 'Inter', sans-serif;
+      border: none;
+      border-radius: 50px;
+      cursor: pointer;
+      text-decoration: none;
+      box-shadow: 0 6px 24px rgba(108,99,255,0.45);
+      transition: transform 0.2s, box-shadow 0.2s;
+      letter-spacing: 0.02em;
+    }
+    .open-btn:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 10px 32px rgba(108,99,255,0.6);
+    }
+    .open-btn:active { transform: translateY(0); }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <span class="icon">📈</span>
+    <h1>MarkUp Pro</h1>
+    <p>Your professional pricing &amp; markup calculator. Click below to launch.</p>
+    <a class="open-btn" href="index.html" target="_blank">Open Calculator</a>
+  </div>
+</body>
+</html>
